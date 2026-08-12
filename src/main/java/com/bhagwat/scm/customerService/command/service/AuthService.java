@@ -9,6 +9,8 @@ import com.bhagwat.scm.core.rest.api.ApiClient;
 import com.bhagwat.scm.core.rest.config.ServiceApiRegistry;
 import com.bhagwat.scm.kafka.envelope.KafkaEventEnvelope;
 import com.bhagwat.scm.kafka.producer.KafkaMessageProducer;
+import com.bhagwat.scm.customerService.config.TooManyRequestsException;
+import com.bhagwat.scm.customerService.config.UnauthorizedException;
 import jakarta.transaction.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -96,14 +98,14 @@ public class AuthService {
     public LoginResponse login(LoginRequest request) {
         // Rate limit: 5 login attempts per minute per username
         if (redisAuth.isLoginRateLimited(request.getUsername())) {
-            throw new RuntimeException("Too many login attempts. Try again in 1 minute.");
+            throw new TooManyRequestsException("Too many login attempts. Try again in 1 minute.");
         }
 
         Customer customer = customerRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("Invalid username or password"));
+                .orElseThrow(() -> new UnauthorizedException("Invalid username or password"));
 
         if (!passwordEncoder.matches(request.getPassword(), customer.getPasswordHash())) {
-            throw new RuntimeException("Invalid username or password");
+            throw new UnauthorizedException("Invalid username or password");
         }
 
         return new LoginResponse(customer.getId(), customer.getUsername(), customer.getFname(), customer.getLname(), customer.getEmail());
@@ -118,7 +120,7 @@ public class AuthService {
 
         // Rate limit: 3 OTP requests per 5 minutes
         if (redisAuth.isOtpRateLimited(mobileNumber)) {
-            throw new RuntimeException("Too many OTP requests. Try again in 5 minutes.");
+            throw new TooManyRequestsException("Too many OTP requests. Try again in 5 minutes.");
         }
 
         String otp = redisAuth.generateAndStoreOtp(mobileNumber);
@@ -138,7 +140,7 @@ public class AuthService {
 
     public LoginResponse loginWithOtp(String mobileNumber, String otp) {
         if (!redisAuth.verifyOtp(mobileNumber, otp)) {
-            throw new RuntimeException("Invalid or expired OTP");
+            throw new UnauthorizedException("Invalid or expired OTP");
         }
 
         Customer customer = customerRepository.findByMobileNumber(mobileNumber)
