@@ -27,18 +27,23 @@ public class AuthService {
     private final KafkaMessageProducer kafkaMessageProducer;
     private final ApiClient apiClient;
     private final ServiceApiRegistry apiRegistry;
+    private final RedisAuthService redisAuth;
+    private final EmailVerificationService emailVerificationService;
 
     public AuthService(JpaCustomerRepository customerRepository,
                        PasswordEncoder passwordEncoder,
                        KafkaMessageProducer kafkaMessageProducer,
                        ApiClient apiClient,
-                       ServiceApiRegistry apiRegistry, RedisAuthService redisAuth) {
+                       ServiceApiRegistry apiRegistry,
+                       RedisAuthService redisAuth,
+                       EmailVerificationService emailVerificationService) {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
         this.kafkaMessageProducer = kafkaMessageProducer;
         this.apiClient = apiClient;
         this.apiRegistry = apiRegistry;
         this.redisAuth = redisAuth;
+        this.emailVerificationService = emailVerificationService;
     }
 
     @Transactional
@@ -81,7 +86,7 @@ public class AuthService {
 
         Customer saved = customerRepository.save(customer);
 
-        // Publish event (non-blocking — don't roll back registration if Kafka is down)
+        // Publish Kafka event (non-blocking)
         try {
             CustomerDto dto = toDto(saved);
             kafkaMessageProducer.sendEnvelope("customer-events",
@@ -90,6 +95,15 @@ public class AuthService {
                             .payload(new CustomerEvent(UUID.randomUUID(), saved.getId(), "CUSTOMER_CREATED", dto)).build());
         } catch (Exception e) {
             System.out.println("Kafka publish failed (non-fatal): " + e.getMessage());
+        }
+
+        // Send email verification link (non-blocking)
+        if (saved.getEmail() != null && !saved.getEmail().isBlank()) {
+            try {
+                emailVerificationService.sendVerificationEmail(saved);
+            } catch (Exception e) {
+                System.out.println("Email verification send failed (non-fatal): " + e.getMessage());
+            }
         }
 
         return new LoginResponse(saved.getId(), saved.getUsername(), saved.getFname(), saved.getLname(), saved.getEmail());
@@ -112,8 +126,6 @@ public class AuthService {
     }
 
     // ── OTP-based login (Redis-backed) ─────────────────────────────────
-
-    private final RedisAuthService redisAuth;
 
     public void sendOtp(String mobileNumber) {
         if (mobileNumber == null || mobileNumber.isBlank()) throw new RuntimeException("Mobile number required");

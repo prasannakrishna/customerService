@@ -96,4 +96,20 @@ public class RedisAuthService {
         if (email != null) redis.delete(RESET_PREFIX + token);
         return email;
     }
+
+    // ── Email Verification Tokens ────────────────────────────────────────
+
+    private static final String EMAIL_VERIFY_PREFIX = "email-verify:";
+
+    /** Store email verification token with 24-hour TTL */
+    public void storeEmailVerificationToken(String token, String customerId) {
+        redis.opsForValue().set(EMAIL_VERIFY_PREFIX + token, customerId, Duration.ofHours(24));
+    }
+
+    /** Validate and consume email verification token (one-time use) */
+    public String consumeEmailVerificationToken(String token) {
+        String customerId = redis.opsForValue().get(EMAIL_VERIFY_PREFIX + token);
+        if (customerId != null) redis.delete(EMAIL_VERIFY_PREFIX + token);
+        return customerId;
+    }
 }

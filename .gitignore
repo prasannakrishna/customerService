@@ -32,3 +32,6 @@ build/
 ### VS Code ###
 .vscode/
 .DS_Store
+
+### Firebase credentials (never commit) ###
+src/main/resources/firebase-service-account.json
