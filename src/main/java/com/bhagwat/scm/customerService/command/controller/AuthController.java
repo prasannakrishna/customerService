@@ -150,4 +150,20 @@ public class AuthController {
         UUID customerId = UUID.fromString(body.get("customerId"));
         return ResponseEntity.ok(firebasePhoneVerificationService.verifyPhoneToken(idToken, customerId));
     }
+
+    /** Login via Firebase Phone OTP — Firebase verifies the SMS OTP, sends us the ID token */
+    @PostMapping("/firebase/otp-login")
+    public ResponseEntity<LoginResponse> firebaseOtpLogin(@RequestBody Map<String, String> body) {
+        String idToken = body.get("idToken");
+        LoginResponse response = authService.loginWithFirebasePhone(idToken);
+        return ResponseEntity.ok(response);
+    }
+
+    /** Check if a mobile number is registered — called before sending Firebase OTP */
+    @GetMapping("/mobile-exists")
+    public ResponseEntity<Map<String, Object>> mobileExists(@RequestParam String mobile) {
+        boolean found = authService.isMobileRegistered(mobile);
+        if (found) return ResponseEntity.ok(Map.of("registered", true));
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("registered", false));
+    }
 }

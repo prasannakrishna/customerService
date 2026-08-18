@@ -11,7 +11,11 @@ import com.bhagwat.scm.kafka.envelope.KafkaEventEnvelope;
 import com.bhagwat.scm.kafka.producer.KafkaMessageProducer;
 import com.bhagwat.scm.customerService.config.TooManyRequestsException;
 import com.bhagwat.scm.customerService.config.UnauthorizedException;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseToken;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +24,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
+@Slf4j
 public class AuthService {
 
     private final JpaCustomerRepository customerRepository;
@@ -161,6 +166,44 @@ public class AuthService {
         customer.setMobileVerified(true);
         customerRepository.save(customer);
 
+        return new LoginResponse(customer.getId(), customer.getUsername(), customer.getFname(), customer.getLname(), customer.getEmail());
+    }
+
+    public boolean isMobileRegistered(String mobile) {
+        String normalized = mobile.replaceFirst("^\\+91", "");
+        return customerRepository.findByMobileNumber(mobile).isPresent()
+                || customerRepository.findByMobileNumber(normalized).isPresent();
+    }
+
+    @Transactional
+    public LoginResponse loginWithFirebasePhone(String idToken) {
+        if (FirebaseApp.getApps().isEmpty()) {
+            throw new RuntimeException("Firebase is not configured on this server");
+        }
+
+        FirebaseToken decoded;
+        try {
+            decoded = FirebaseAuth.getInstance().verifyIdToken(idToken);
+        } catch (Exception e) {
+            log.warn("Firebase ID token verification failed: {}", e.getMessage());
+            throw new UnauthorizedException("Invalid or expired Firebase token");
+        }
+
+        String firebasePhone = (String) decoded.getClaims().get("phone_number");
+        if (firebasePhone == null) {
+            throw new UnauthorizedException("No phone number in Firebase token");
+        }
+
+        // Try both E.164 (+91XXXXXXXXXX) and local (10-digit) formats
+        String localPhone = firebasePhone.replaceFirst("^\\+91", "");
+        Customer customer = customerRepository.findByMobileNumber(firebasePhone)
+                .or(() -> customerRepository.findByMobileNumber(localPhone))
+                .orElseThrow(() -> new UnauthorizedException("No account found for " + firebasePhone));
+
+        customer.setMobileVerified(true);
+        customerRepository.save(customer);
+
+        log.info("Firebase OTP login for customer {} (phone {})", customer.getUsername(), firebasePhone);
         return new LoginResponse(customer.getId(), customer.getUsername(), customer.getFname(), customer.getLname(), customer.getEmail());
     }
 
