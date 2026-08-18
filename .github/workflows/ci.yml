@@ -32,6 +32,15 @@ jobs:
           git clone --depth=1 https://github.com/prasannakrishna/shared-library.git /tmp/shared-library
           cd /tmp/shared-library && chmod +x gradlew && ./gradlew publishToMavenLocal -q
 
+      - name: Install local artifacts
+        run: |
+          mvn install:install-file -q \
+            -Dfile=libs/inventory-dto-1.0.0.jar \
+            -DgroupId=com.bhagwat.scm \
+            -DartifactId=inventory-dto \
+            -Dversion=1.0.0 \
+            -Dpackaging=jar
+
       - name: Build JAR
         run: mvn -q -DskipTests clean package
 
