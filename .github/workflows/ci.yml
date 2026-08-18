@@ -35,11 +35,14 @@ jobs:
       - name: Install local artifacts
         run: |
           mvn install:install-file -q \
-            -Dfile=libs/inventory-dto-1.0.0.jar \
+            -Dfile=libs/inventory-module-1.0.0.pom \
             -DgroupId=com.bhagwat.scm \
-            -DartifactId=inventory-dto \
+            -DartifactId=inventory-module \
             -Dversion=1.0.0 \
-            -Dpackaging=jar
+            -Dpackaging=pom
+          mvn install:install-file -q \
+            -Dfile=libs/inventory-dto-1.0.0.jar \
+            -DpomFile=libs/inventory-dto-1.0.0.pom
 
       - name: Build JAR
         run: mvn -q -DskipTests clean package
