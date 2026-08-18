@@ -35,6 +35,12 @@ jobs:
       - name: Install local artifacts
         run: |
           mvn install:install-file -q \
+            -Dfile=libs/shared-module-1.0.0.pom \
+            -DgroupId=com.bhagwat.scm \
+            -DartifactId=shared-module \
+            -Dversion=1.0.0 \
+            -Dpackaging=pom
+          mvn install:install-file -q \
             -Dfile=libs/inventory-module-1.0.0.pom \
             -DgroupId=com.bhagwat.scm \
             -DartifactId=inventory-module \
