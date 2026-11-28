@@ -151,3 +151,15 @@ logging:
   level:
     org.springframework.cloud.netflix.eureka: WARN
     org.springframework.security: WARN
+
+# Keycloak customer realm: token check on customer routes and user sync on register/reset/profile
+commart:
+  auth:
+    mode: shadow   # off | shadow | enforce
+  keycloak:
+    sync:
+      enabled: true
+    base-url: http://localhost:8181
+    realm: commart
+    client-id: commart-customer-service
+    client-secret: ${COMMART_KEYCLOAK_CLIENT_SECRET:}

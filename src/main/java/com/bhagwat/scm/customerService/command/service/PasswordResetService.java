@@ -31,6 +31,7 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final ApiClient apiClient;
     private final ServiceApiRegistry apiRegistry;
+    private final com.bhagwat.scm.customerService.keycloak.KeycloakCustomerSync keycloakSync;
 
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
@@ -109,6 +110,7 @@ public class PasswordResetService {
         // Update password (BCrypt encrypted)
         customer.setPasswordHash(passwordEncoder.encode(newPassword));
         customerRepository.save(customer);
+        keycloakSync.setPassword(customer, newPassword); // no-op unless Keycloak sync is enabled
 
         // Invalidate token (one-time use)
         tokenStore.remove(token);

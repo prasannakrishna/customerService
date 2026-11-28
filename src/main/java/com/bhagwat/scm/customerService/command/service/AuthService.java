@@ -10,6 +10,7 @@ import com.bhagwat.scm.core.rest.config.ServiceApiRegistry;
 import com.bhagwat.scm.kafka.envelope.KafkaEventEnvelope;
 import com.bhagwat.scm.kafka.producer.KafkaMessageProducer;
 import com.bhagwat.scm.customerService.config.TooManyRequestsException;
+import com.bhagwat.scm.customerService.keycloak.KeycloakCustomerSync;
 import com.bhagwat.scm.customerService.config.UnauthorizedException;
 import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.FirebaseAuth;
@@ -34,6 +35,7 @@ public class AuthService {
     private final ServiceApiRegistry apiRegistry;
     private final RedisAuthService redisAuth;
     private final EmailVerificationService emailVerificationService;
+    private final KeycloakCustomerSync keycloakSync;
 
     public AuthService(JpaCustomerRepository customerRepository,
                        PasswordEncoder passwordEncoder,
@@ -41,7 +43,8 @@ public class AuthService {
                        ApiClient apiClient,
                        ServiceApiRegistry apiRegistry,
                        RedisAuthService redisAuth,
-                       EmailVerificationService emailVerificationService) {
+                       EmailVerificationService emailVerificationService,
+                       KeycloakCustomerSync keycloakSync) {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
         this.kafkaMessageProducer = kafkaMessageProducer;
@@ -49,6 +52,7 @@ public class AuthService {
         this.apiRegistry = apiRegistry;
         this.redisAuth = redisAuth;
         this.emailVerificationService = emailVerificationService;
+        this.keycloakSync = keycloakSync;
     }
 
     @Transactional
@@ -90,6 +94,9 @@ public class AuthService {
         }
 
         Customer saved = customerRepository.save(customer);
+
+        // Mirror into Keycloak (no-op unless commart.keycloak.sync.enabled). A failure rolls the registration back.
+        keycloakSync.createUser(saved, request.getPassword());
 
         // Publish Kafka event (non-blocking)
         try {

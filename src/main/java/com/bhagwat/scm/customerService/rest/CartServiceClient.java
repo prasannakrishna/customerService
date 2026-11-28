@@ -2,6 +2,7 @@ package com.bhagwat.scm.customerService.rest;
 
 import com.bhagwat.scm.core.rest.api.ApiClient;
 import com.bhagwat.scm.core.rest.config.ServiceApiRegistry;
+import com.bhagwat.scm.customerService.security.ForwardedAuthorization;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +26,7 @@ public class CartServiceClient {
     @SuppressWarnings("unchecked")
     public Map<String, Object> getCart(String customerId) {
         try {
-            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig("cart-get", customerId), Map.class);
+            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig("cart-get", customerId), null, null, null, ForwardedAuthorization.headers(), Map.class);
             return resp.getBody() != null ? resp.getBody() : Collections.emptyMap();
         } catch (Exception e) {
             log.warn("cart-get failed for {}: {}", customerId, e.getMessage());
@@ -46,7 +47,7 @@ public class CartServiceClient {
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> getSubscriptions(String customerId) {
         try {
-            ResponseEntity<List> resp = apiClient.invoke(registry.getConfig("subscription-cart-get", customerId), List.class);
+            ResponseEntity<List> resp = apiClient.invoke(registry.getConfig("subscription-cart-get", customerId), null, null, null, ForwardedAuthorization.headers(), List.class);
             return resp.getBody() != null ? resp.getBody() : Collections.emptyList();
         } catch (Exception e) {
             log.warn("subscription-cart-get failed for {}: {}", customerId, e.getMessage());
@@ -77,7 +78,7 @@ public class CartServiceClient {
     @SuppressWarnings("unchecked")
     private Map<String, Object> post(String configName, Object body) {
         try {
-            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig(configName), body, Map.class);
+            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig(configName), null, null, body, ForwardedAuthorization.headers(), Map.class);
             return resp.getBody() != null ? resp.getBody() : Collections.emptyMap();
         } catch (Exception e) {
             log.error("[{}] failed: {}", configName, e.getMessage());
@@ -88,7 +89,7 @@ public class CartServiceClient {
     @SuppressWarnings("unchecked")
     private Map<String, Object> post(String configName, String pathVar, Object body) {
         try {
-            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig(configName, pathVar), body, Map.class);
+            ResponseEntity<Map> resp = apiClient.invoke(registry.getConfig(configName, pathVar), null, null, body, ForwardedAuthorization.headers(), Map.class);
             return resp.getBody() != null ? resp.getBody() : Collections.emptyMap();
         } catch (Exception e) {
             log.error("[{}] failed: {}", configName, e.getMessage());

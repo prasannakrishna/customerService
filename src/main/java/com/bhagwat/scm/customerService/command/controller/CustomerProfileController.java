@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 public class CustomerProfileController {
 
     private final JpaCustomerRepository customerRepository;
+    private final com.bhagwat.scm.customerService.keycloak.KeycloakCustomerSync keycloakSync;
 
     // ── Profile ─────────────────────────────────────────────────────────
 
@@ -48,6 +49,10 @@ public class CustomerProfileController {
         if (updates.containsKey("defaultLatitude")) c.setDefaultLatitude(toDouble(updates.get("defaultLatitude")));
         if (updates.containsKey("defaultLongitude")) c.setDefaultLongitude(toDouble(updates.get("defaultLongitude")));
         customerRepository.save(c);
+        if (updates.containsKey("fname") || updates.containsKey("lname")
+                || updates.containsKey("email") || updates.containsKey("mobileNumber")) {
+            keycloakSync.updateProfile(c); // keeps OTP sign-in (matches on mobile number) working; no-op unless enabled
+        }
         return ResponseEntity.ok(toProfileMap(c));
     }
 

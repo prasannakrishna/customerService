@@ -24,6 +24,10 @@ public class GlobalExceptionHandler {
                 .body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(com.bhagwat.scm.customerService.keycloak.KeycloakSyncException.class)
+    public ResponseEntity<Map<String, Object>> handleKeycloakSync(com.bhagwat.scm.customerService.keycloak.KeycloakSyncException ex) {
+        return ResponseEntity.status(ex.getStatus()).body(Map.of("error", ex.getMessage()));
+    }
     @ExceptionHandler(IllegalStateException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalState(IllegalStateException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
