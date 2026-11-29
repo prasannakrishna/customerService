@@ -31,6 +31,7 @@ public class AuthService {
     private final JpaCustomerRepository customerRepository;
     private final PasswordEncoder passwordEncoder;
     private final KafkaMessageProducer kafkaMessageProducer;
+    private final com.bhagwat.scm.customerService.outbox.CustomerEventOutbox customerEventOutbox;
     private final ApiClient apiClient;
     private final ServiceApiRegistry apiRegistry;
     private final RedisAuthService redisAuth;
@@ -40,6 +41,7 @@ public class AuthService {
     public AuthService(JpaCustomerRepository customerRepository,
                        PasswordEncoder passwordEncoder,
                        KafkaMessageProducer kafkaMessageProducer,
+                       com.bhagwat.scm.customerService.outbox.CustomerEventOutbox customerEventOutbox,
                        ApiClient apiClient,
                        ServiceApiRegistry apiRegistry,
                        RedisAuthService redisAuth,
@@ -48,6 +50,7 @@ public class AuthService {
         this.customerRepository = customerRepository;
         this.passwordEncoder = passwordEncoder;
         this.kafkaMessageProducer = kafkaMessageProducer;
+        this.customerEventOutbox = customerEventOutbox;
         this.apiClient = apiClient;
         this.apiRegistry = apiRegistry;
         this.redisAuth = redisAuth;
@@ -98,17 +101,12 @@ public class AuthService {
         // Mirror into Keycloak (no-op unless commart.keycloak.sync.enabled). A failure rolls the registration back.
         keycloakSync.createUser(saved, request.getPassword());
 
-        // Publish Kafka event (non-blocking)
-        try {
-            CustomerDto dto = toDto(saved);
-            kafkaMessageProducer.sendEnvelope("customer-events",
-                    KafkaEventEnvelope.<CustomerEvent>builder()
-                            .eventType("CUSTOMER_CREATED").source("customerService")
-                            .payload(new CustomerEvent(UUID.randomUUID(), saved.getId(), "CUSTOMER_CREATED", dto)).build());
-        } catch (Exception e) {
-            System.out.println("Kafka publish failed (non-fatal): " + e.getMessage());
-        }
-
+        // Customer event via the transactional outbox: written in this transaction, published after commit.
+        CustomerDto dto = toDto(saved);
+        customerEventOutbox.enqueue("customer-events", saved.getId().toString(),
+                KafkaEventEnvelope.<CustomerEvent>builder()
+                        .eventType("CUSTOMER_CREATED").source("customerService")
+                        .payload(new CustomerEvent(UUID.randomUUID(), saved.getId(), "CUSTOMER_CREATED", dto)).build());
         // Send email verification link (non-blocking)
         if (saved.getEmail() != null && !saved.getEmail().isBlank()) {
             try {

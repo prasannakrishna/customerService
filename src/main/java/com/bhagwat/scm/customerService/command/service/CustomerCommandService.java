@@ -21,13 +21,16 @@ public class CustomerCommandService {
 
     private final JpaCustomerRepository customerRepository;
     private final KafkaMessageProducer kafkaMessageProducer;
+    private final com.bhagwat.scm.customerService.outbox.CustomerEventOutbox customerEventOutbox;
     private final PasswordEncoder passwordEncoder;
 
     public CustomerCommandService(JpaCustomerRepository customerRepository,
                                   KafkaMessageProducer kafkaMessageProducer,
+                                  com.bhagwat.scm.customerService.outbox.CustomerEventOutbox customerEventOutbox,
                                   PasswordEncoder passwordEncoder) {
         this.customerRepository = customerRepository;
         this.kafkaMessageProducer = kafkaMessageProducer;
+        this.customerEventOutbox = customerEventOutbox;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -104,7 +107,7 @@ public class CustomerCommandService {
 
     private void publishCustomerEvent(CustomerDto dto, String eventType) {
         CustomerEvent event = new CustomerEvent(UUID.randomUUID(), dto.getId(), eventType, dto);
-        kafkaMessageProducer.sendEnvelope("customer-events",
+        customerEventOutbox.enqueue("customer-events", dto.getId() == null ? null : dto.getId().toString(),
                 KafkaEventEnvelope.<CustomerEvent>builder()
                         .eventType(eventType).source("customerService")
                         .payload(event).build());
