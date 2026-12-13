@@ -212,7 +212,8 @@ public class AuthService {
         return new LoginResponse(customer.getId(), customer.getUsername(), customer.getFname(), customer.getLname(), customer.getEmail());
     }
 
-    private CustomerDto toDto(Customer c) {
+    /** The customer as customer-events carries it, with every address (followers such as locationManager place the customer by the primary address's pin code). */
+    CustomerDto toDto(Customer c) {
         CustomerDto dto = new CustomerDto();
         dto.setId(c.getId());
         dto.setUsername(c.getUsername());
@@ -223,6 +224,13 @@ public class AuthService {
         dto.setMobileNumber(c.getMobileNumber());
         dto.setEmailVerified(c.isEmailVerified());
         dto.setMobileVerified(c.isMobileVerified());
+        dto.setAddresses(c.getAddresses() == null ? java.util.List.of() : c.getAddresses().stream().map(x -> {
+            com.bhagwat.scm.customerService.dto.AddressDto d = new com.bhagwat.scm.customerService.dto.AddressDto();
+            d.setAddressId(x.getAddressId()); d.setAddressLine1(x.getAddressLine1()); d.setAddressLine2(x.getAddressLine2()); d.setCity(x.getCity()); d.setPost(x.getPost());
+            d.setPincode(x.getPincode()); d.setState(x.getState()); d.setCountry(x.getCountry()); d.setLandMark(x.getLandMark());
+            d.setLongitude(x.getLongitude()); d.setLatitude(x.getLatitude()); d.setPrimaryAddress(x.isPrimaryAddress());
+            return d;
+        }).collect(Collectors.toList()));
         return dto;
     }
 }

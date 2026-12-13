@@ -26,6 +26,8 @@ public class CustomerDocument {
     private boolean isEmailVerified;
     private boolean isMobileVerified;
     private List<EmbeddedAddress> addresses;
+    /** Timestamp of the newest customer-events message applied; an older one (replay, redelivery) is skipped. */
+    private java.time.Instant lastEventAt;
 
     // Nested class to represent the embedded address.
     @Data

@@ -21,6 +21,7 @@ public class CustomerProfileController {
 
     private final JpaCustomerRepository customerRepository;
     private final com.bhagwat.scm.customerService.keycloak.KeycloakCustomerSync keycloakSync;
+    private final com.bhagwat.scm.customerService.command.service.CustomerCommandService customerCommands;
 
     // ── Profile ─────────────────────────────────────────────────────────
 
@@ -84,6 +85,7 @@ public class CustomerProfileController {
         customerRepository.save(c);
 
         Address saved = c.getAddresses().get(c.getAddresses().size() - 1);
+        customerCommands.publishCustomerChanged(c);
         log.info("Address added for customer {}: {}, primary={}", customerId, saved.getAddressId(), saved.isPrimaryAddress());
         return ResponseEntity.ok(toDto(saved));
     }
@@ -124,6 +126,7 @@ public class CustomerProfileController {
         addr.setFormattedAddress(dto.getFormattedAddress());
 
         customerRepository.save(c);
+        customerCommands.publishCustomerChanged(c);
         return ResponseEntity.ok(toDto(addr));
     }
 
@@ -148,6 +151,7 @@ public class CustomerProfileController {
         }
 
         customerRepository.save(c);
+        customerCommands.publishCustomerChanged(c);
         return ResponseEntity.ok(Map.of("deleted", addressId, "remainingAddresses", c.getAddresses().size()));
     }
 
@@ -160,6 +164,7 @@ public class CustomerProfileController {
         Customer c = findCustomer(customerId);
         c.getAddresses().forEach(a -> a.setPrimaryAddress(a.getAddressId().equals(addressId)));
         customerRepository.save(c);
+        customerCommands.publishCustomerChanged(c);
         Address primary = c.getAddresses().stream()
                 .filter(Address::isPrimaryAddress).findFirst()
                 .orElseThrow(() -> new RuntimeException("Primary address not set"));

@@ -162,4 +162,4 @@ commart:
     base-url: http://localhost:8181
     realm: commart
     client-id: commart-customer-service
-    client-secret: ${COMMART_KEYCLOAK_CLIENT_SECRET:}
+    client-secret: YkoLH0vL7RYdUJq0Hg9qeCVJv1EUa0AC

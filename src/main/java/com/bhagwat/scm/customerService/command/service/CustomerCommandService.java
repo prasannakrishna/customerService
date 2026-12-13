@@ -113,6 +113,15 @@ public class CustomerCommandService {
                         .payload(event).build());
     }
 
+    /**
+     * Tells everyone who follows customer-events that this customer changed (CUSTOMER_UPDATED, with all addresses). Written to the outbox in the caller's
+     * transaction, so the event exists exactly when the change committed. Used when an address is added, changed, removed or made primary.
+     */
+    @Transactional
+    public void publishCustomerChanged(Customer customer) {
+        publishCustomerEvent(mapCustomerToDto(customer), "CUSTOMER_UPDATED");
+    }
+
     private CustomerDto mapCustomerToDto(Customer customer) {
         CustomerDto dto = new CustomerDto();
         dto.setId(customer.getId());
